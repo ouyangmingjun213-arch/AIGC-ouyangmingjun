@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>当我成为无限流玩家 — 抖音AI特效玩法方案</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #000000;
+            --surface: #121212;
+            --surface2: #1a1a1a;
+            --border: #2a2a2a;
+            --text: #ffffff;
+            --text2: #ffffffb3;
+            --text3: #ffffff66;
+            --tiktok-pink: #fe2c55;
+            --tiktok-cyan: #25f4ee;
+            --tiktok-blue: #5b5fc7;
+        }
+        body { font-family: -apple-system, 'PingFang SC', sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; overflow-x: hidden; }
+        
+        /* Animated background - glow blobs */
+        .bg-canvas { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+        .bg-canvas::before { content: ''; position: absolute; top: -30%; left: -30%; width: 160%; height: 160%; background: 
+            radial-gradient(ellipse 800px 800px at 15% 25%, rgba(254,44,85,0.15) 0%, transparent 50%),
+            radial-gradient(ellipse 700px 700px at 85% 15%, rgba(37,244,238,0.12) 0%, transparent 50%),
+            radial-gradient(ellipse 500px 500px at 50% 85%, rgba(91,95,199,0.1) 0%, transparent 50%);
+            animation: bgDrift 15s ease-in-out infinite alternate; }
+        .bg-canvas::after { content: ''; position: absolute; inset: 0; background: 
+            repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.012) 2px, rgba(255,255,255,0.012) 3px); }
+        @keyframes bgDrift { 0% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(-3%, 2%) rotate(1.5deg); } 100% { transform: translate(2%, -2%) rotate(-1deg); } }
+
+
+        /* Pulse rings */
+        .pulse-rings { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+        .pulse-rings::before { content: ''; position: absolute; top: 30%; left: 20%; width: 300px; height: 300px; border: 1px solid rgba(254,44,85,0.1); border-radius: 50%; animation: pulseRing 4s ease-out infinite; }
+        .pulse-rings::after { content: ''; position: absolute; top: 60%; right: 15%; width: 200px; height: 200px; border: 1px solid rgba(37,244,238,0.08); border-radius: 50%; animation: pulseRing 5s ease-out infinite 1.5s; }
+        @keyframes pulseRing { 0% { transform: scale(0.5); opacity: 0.8; } 100% { transform: scale(2.5); opacity: 0; } }
+        
+        /* Floating particles */
+        .particles { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+        .particles span { position: absolute; width: 3px; height: 3px; background: var(--tiktok-cyan); border-radius: 50%; opacity: 0; animation: float 8s infinite; box-shadow: 0 0 6px currentColor; }
+        .particles span:nth-child(1) { left: 10%; animation-delay: 0s; animation-duration: 9s; }
+        .particles span:nth-child(2) { left: 25%; animation-delay: 1.5s; animation-duration: 7s; }
+        .particles span:nth-child(3) { left: 40%; animation-delay: 3s; animation-duration: 10s; background: var(--tiktok-pink); }
+        .particles span:nth-child(4) { left: 55%; animation-delay: 0.5s; animation-duration: 8s; }
+        .particles span:nth-child(5) { left: 70%; animation-delay: 2s; animation-duration: 11s; background: var(--tiktok-pink); }
+        .particles span:nth-child(6) { left: 85%; animation-delay: 4s; animation-duration: 7.5s; }
+        .particles span:nth-child(7) { left: 15%; animation-delay: 5s; animation-duration: 9.5s; background: var(--tiktok-pink); }
+        .particles span:nth-child(8) { left: 60%; animation-delay: 2.5s; animation-duration: 8.5s; }
+        .particles span:nth-child(9) { left: 90%; animation-delay: 1s; animation-duration: 10.5s; background: var(--tiktok-pink); }
+        .particles span:nth-child(10) { left: 35%; animation-delay: 3.5s; animation-duration: 6.5s; }
+        .particles span:nth-child(odd) { width: 4px; height: 4px; }
+        .particles span:nth-child(11) { left: 5%; animation-delay: 6s; animation-duration: 8s; }
+        .particles span:nth-child(12) { left: 48%; animation-delay: 1.2s; animation-duration: 9s; background: var(--tiktok-pink); }
+        .particles span:nth-child(13) { left: 72%; animation-delay: 3.8s; animation-duration: 7s; }
+        .particles span:nth-child(14) { left: 30%; animation-delay: 5.5s; animation-duration: 10s; background: var(--tiktok-pink); }
+        .particles span:nth-child(15) { left: 95%; animation-delay: 0.8s; animation-duration: 8.5s; }
+        @keyframes float { 0% { transform: translateY(100vh) scale(0); opacity: 0; } 10% { opacity: 0.8; } 50% { opacity: 1; } 85% { opacity: 0.4; } 100% { transform: translateY(-20vh) scale(1.5); opacity: 0; } }
+        
+        .wrap { max-width: 840px; margin: 0 auto; padding: 60px 24px; }
+
+        /* Hero - TikTok style */
+        .hero { text-align: center; padding: 140px 24px 60px; margin-bottom: 64px; position: relative; }
+        .hero::before { content: ''; position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); width: 500px; height: 500px; background: radial-gradient(circle, rgba(254,44,85,0.12) 0%, rgba(37,244,238,0.05) 40%, transparent 70%); pointer-events: none; }
+        .hero-tag { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 100px; padding: 6px 16px; font-size: 12px; color: var(--text2); margin-bottom: 20px; }
+        .hero-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--tiktok-pink); animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .hero h1 { font-size: 60px; font-weight: 900; font-style: italic; letter-spacing: -2px; position: relative; margin-bottom: 24px; line-height: 1.1; background: linear-gradient(135deg, #ffffff 0%, #fe2c55 50%, #25f4ee 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; animation: titleShimmer 4s ease infinite, glitchFlicker 5s steps(1) infinite; background-size: 200% 200%; }
+        @keyframes titleShimmer { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+        @keyframes glitchFlicker { 0%,92% { transform: none; } 93% { transform: translateX(-2px) skewX(-1deg); } 94% { transform: translateX(3px) skewX(2deg); } 95% { transform: translateX(-1px) skewX(0deg); } 96%,100% { transform: none; } }
+        .hero h1 .ghost { position: absolute; top: 0; left: 0; right: 0; color: var(--tiktok-cyan); clip-path: inset(0 0 50% 0); transform: translateX(-3px); opacity: 0.6; pointer-events: none; -webkit-text-fill-color: var(--tiktok-cyan); animation: glitchShift 3s ease-in-out infinite alternate; }
+        .hero h1 .ghost2 { position: absolute; top: 0; left: 0; right: 0; color: var(--tiktok-pink); clip-path: inset(50% 0 0 0); transform: translateX(3px); opacity: 0.6; pointer-events: none; -webkit-text-fill-color: var(--tiktok-pink); animation: glitchShift 3s ease-in-out infinite alternate-reverse; }
+        @keyframes glitchShift { 0% { transform: translateX(-4px) skewX(-0.5deg); } 33% { transform: translateX(3px) skewX(1deg); } 66% { transform: translateX(-2px) skewX(-0.3deg); } 100% { transform: translateX(1px) skewX(0.5deg); } }
+        .hero .slogan { font-size: 20px; font-weight: 600; letter-spacing: 4px; margin-bottom: 0; color: #71717a; animation: sloganFade 3s ease-in-out infinite; }
+        @keyframes sloganFade { 0%,100% { opacity: 0.3; } 50% { opacity: 1; } }
+
+        /* Section */
+        .sec { margin-bottom: 72px; }
+        .sec-head { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; overflow: visible; }
+        .sec-num { width: 28px; height: 28px; border-radius: 8px; background: var(--tiktok-pink); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; flex-shrink: 0; }
+        .sec-head h2 { font-size: 24px; font-weight: 900; font-style: italic; letter-spacing: -1px; position: relative; background: linear-gradient(135deg, #ffffff 0%, #fe2c55 50%, #25f4ee 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; background-size: 200% 200%; animation: titleShimmer 4s ease infinite; padding-right: 4px; }
+        .sec > .desc { color: var(--text2); font-size: 14px; margin-bottom: 28px; }
+
+        /* Card */
+        .card { background: var(--surface); border-radius: 16px; padding: 24px; margin-bottom: 16px; border: 1px solid var(--border); }
+        .card h3 { font-size: 15px; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .card h3::before { content: ''; width: 16px; height: 16px; background: url('assets/tiktok-logo.png') center/cover no-repeat; border-radius: 3px; flex-shrink: 0; }
+        .card p, .card li { font-size: 13px; color: var(--text2); }
+        .card ul { padding-left: 16px; }
+        .card li { margin-bottom: 5px; }
+        .card strong { color: var(--text); }
+
+        /* Two col */
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+        /* Result banner - auto scroll */
+        .result-banner { overflow: hidden; margin-bottom: 28px; border-radius: 12px; mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent); }
+        .result-track { display: flex; gap: 12px; animation: bannerScroll 14s linear infinite; width: max-content; }
+        .result-track img { height: 220px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+        @keyframes bannerScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+        /* Demo - vertical list */
+        .demo-scroll { display: flex; flex-direction: column; gap: 14px; }
+        .demo-card { background: var(--surface); border-radius: 14px; overflow: hidden; border: 1px solid var(--border); transition: transform 0.2s, box-shadow 0.2s; }
+        .demo-card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(254,44,85,0.1); }
+        .demo-prompt-btn { display: inline; margin-left: 8px; font-size: 11px; color: #ffffff44; cursor: pointer; transition: color 0.2s; }
+        .demo-prompt-btn:hover { color: #ffffff88; }
+        .demo-body { position: relative; display: flex; align-items: center; padding: 14px; gap: 12px; }
+        .demo-prompt-text { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 16px; font-size: 12px; line-height: 1.8; color: var(--text2); background: #0d0d0dee; backdrop-filter: blur(4px); overflow-y: auto; word-break: break-all; z-index: 2; }
+        .demo-prompt-text.show { display: flex; align-items: center; }
+        .demo-label { padding: 10px 14px; font-size: 12px; color: var(--text2); display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--border); font-weight: 500; }
+        .demo-label .icon { width: 18px; height: 18px; border-radius: 4px; overflow: hidden; flex-shrink: 0; }
+        .demo-label .icon img { width: 100%; height: 100%; object-fit: cover; }
+        .demo-body img { flex: 1; border-radius: 8px; object-fit: cover; min-width: 0; }
+        .demo-body .arr { color: var(--tiktok-cyan); font-size: 18px; font-weight: 700; flex-shrink: 0; text-shadow: 0 0 8px rgba(37,244,238,0.4); }
+        .demo-footer { padding: 10px 14px; font-size: 11px; color: var(--text3); background: var(--surface2); border-top: 1px solid var(--border); }
+
+        /* Tags - TikTok style */
+        .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .tag { font-size: 12px; padding: 5px 14px; border-radius: 100px; background: rgba(37,244,238,0.06); color: var(--tiktok-cyan); border: 1px solid rgba(37,244,238,0.15); font-weight: 500; }
+        .tag-p { background: rgba(254,44,85,0.06); color: var(--tiktok-pink); border-color: rgba(254,44,85,0.15); }
+
+        /* Level cards */
+        .levels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+        .lv { padding: 16px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); position: relative; overflow: hidden; transition: border-color 0.2s; }
+        .lv:hover { border-color: var(--tiktok-pink); }
+        .lv::after { content: ''; position: absolute; top: 0; right: 0; width: 80px; height: 80px; background: radial-gradient(circle at top right, rgba(254,44,85,0.08), transparent); pointer-events: none; }
+        .lv-n { font-size: 10px; color: var(--tiktok-pink); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+        .lv h4 { font-size: 15px; margin: 4px 0; }
+        .lv p { font-size: 11px; color: var(--text3); }
+
+        /* Flow */
+        .flow { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 16px 0; }
+        .flow-n { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; text-align: center; }
+        .flow-n strong { display: block; font-size: 11px; color: var(--text); }
+        .flow-n span { font-size: 10px; color: var(--text3); }
+        .flow-a { color: var(--tiktok-cyan); font-size: 14px; font-weight: 700; }
+
+        /* Code */
+        .code { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 8px 0 16px; overflow-x: auto; }
+        .code code { font-family: 'SF Mono', monospace; font-size: 12px; color: var(--tiktok-cyan); line-height: 1.8; white-space: pre-wrap; opacity: 0.85; }
+        .code-t { font-size: 11px; font-weight: 600; color: var(--tiktok-pink); margin-bottom: 4px; }
+
+        /* Table */
+        .tbl-w { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin: 12px 0; }
+        .tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .tbl th { text-align: left; padding: 10px 14px; background: var(--surface2); color: var(--tiktok-pink); font-weight: 600; font-size: 11px; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+        .tbl td { padding: 9px 14px; border-bottom: 1px solid #1e1e1e; color: var(--text2); }
+        .tbl td:first-child { color: var(--text); font-weight: 500; }
+        .tbl tr:last-child td { border: none; }
+
+        /* Workflow */
+        .wf { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 20px; background: var(--surface2); border-radius: 12px; border: 1px solid var(--border); margin: 16px 0; }
+        .wf-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+        .wf-nd { border: 1px solid; border-radius: 8px; padding: 7px 14px; text-align: center; font-size: 11px; min-width: 120px; }
+        .wf-nd strong { display: block; font-size: 11px; }
+        .wf-nd span { font-size: 10px; opacity: 0.6; }
+        .wf-nd.i { border-color: var(--tiktok-cyan); color: var(--tiktok-cyan); }
+        .wf-nd.p { border-color: var(--tiktok-blue); color: #a5b4fc; }
+        .wf-nd.m { border-color: var(--tiktok-pink); color: #fda4af; }
+        .wf-nd.o { border-color: #f59e0b; color: #fcd34d; }
+        .wf-d { color: var(--text3); font-size: 12px; padding: 1px 0; }
+
+        /* Divider */
+        .divider { height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); margin: 48px 0; }
+
+        /* Footer */
+        .footer { text-align: center; padding-top: 32px; font-size: 11px; color: var(--text3); }
+        .footer span { color: var(--tiktok-pink); }
+
+        @media (max-width: 640px) {
+            .wrap { padding: 40px 16px; }
+            .hero h1 { font-size: 40px; }
+            .demo-body { flex-direction: column; }
+            .grid2, .levels { grid-template-columns: 1fr; }
+            .flow { flex-direction: column; }
+            .flow-a { transform: rotate(90deg); }
+        }
+    </style>
+</head>
+<body>
+<!-- Background effects -->
+<div class="bg-canvas"></div>
+<div class="pulse-rings"></div>
+<div class="particles"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+<div style="position:fixed;top:16px;left:20px;z-index:999;display:inline-flex;align-items:center;background:#12121280;border:1px solid #2a2a2a80;border-radius:100px;padding:6px 16px;font-size:12px;color:#ffffff59;opacity:0.5;">AIGC设计实习生-抖音效果与创作笔试</div>
+<div style="position:fixed;top:16px;right:20px;z-index:999;display:inline-flex;align-items:center;background:#12121280;border:1px solid #2a2a2a80;border-radius:100px;padding:6px 16px;font-size:12px;color:#ffffff59;opacity:0.5;">2027届-中国美术学院-跨媒体艺术-欧阳铭珺</div>
+<div class="wrap">
+
+    <!-- Hero -->
+    <div class="hero">
+        <h1>
+            当我成为无限流玩家
+            <span class="ghost">当我成为无限流玩家</span>
+            <span class="ghost2">当我成为无限流玩家</span>
+        </h1>
+        <div class="slogan" style="margin-top:16px;">一"拍"入局，无限闯关</div>
+    </div>
+
+    <!-- 1. Demo -->
+    <div class="sec">
+        <div class="sec-head"><span class="sec-num">1</span><h2>效果展示</h2></div>
+
+        <div class="result-banner">
+            <div class="result-track">
+                <img src="assets/demo5_result.png" alt="聊斋江湖关">
+                <img src="assets/demo2_result.png" alt="戏台木偶关">
+                <img src="assets/demo3_result.png" alt="末日冰原关">
+                <img src="assets/demo8_result.png" alt="提线戏台关">
+                <img src="assets/demo_result.png" alt="末日丧尸关">
+                <img src="assets/demo4_result.png" alt="赛博朋克关">
+                <img src="assets/demo5_result.png" alt="聊斋江湖关">
+                <img src="assets/demo2_result.png" alt="戏台木偶关">
+                <img src="assets/demo3_result.png" alt="末日冰原关">
+                <img src="assets/demo8_result.png" alt="提线戏台关">
+                <img src="assets/demo_result.png" alt="末日丧尸关">
+                <img src="assets/demo4_result.png" alt="赛博朋克关">
+            </div>
+        </div>
+
+        <div class="demo-scroll">
+            <div class="demo-card">
+                <div class="demo-label"><span class="icon"><img src="assets/tiktok-logo.png"></span> 末日丧尸关 <span class="demo-prompt-btn" onclick="togglePrompt(this)">请点击查看提示词</span></div>
+                <div class="demo-body">
+                    <img src="assets/demo_original.png">
+                    <span class="arr">→</span>
+                    <img src="assets/demo_result.png">
+                    <div class="demo-prompt-text">保持参考图中人物的五官面容完全不变，切换为末日丧尸游戏加载界面风格，画面下方有细"loading"加载进度条。背景为废弃医院走廊，墙壁血迹斑驳，远处丧尸身影若隐若现。人物呈战斗防御姿态，穿军绿色冲锋衣配战术背心，手持沾血砍刀。发型服装姿势全部重新设计，光影自然融合，整体色调灰绿沉郁，电影级体积光，胶片质感颗粒。</div>
+                </div>
+            </div>
+            <div class="demo-card">
+                <div class="demo-label"><span class="icon"><img src="assets/tiktok-logo.png"></span> 戏台木偶关 <span class="demo-prompt-btn" onclick="togglePrompt(this)">请点击查看提示词</span></div>
+                <div class="demo-body">
+                    <img src="assets/demo2_original.png">
+                    <span class="arr">→</span>
+                    <img src="assets/demo2_result.png">
+                    <div class="demo-prompt-text">保持参考图中人物的五官面容完全不变，切换为中式诡异游戏加载界面风格，画面下方有细"loading"加载进度条。背景为幽暗传统戏台，大红帷幕半遮半掩，提线从天花板垂下，破损木偶散落地面。人物呈持枪戒备姿态，穿暗色旗袍配战术背心，手持红色手枪。发型服装姿势全部重新设计，光影自然融合，整体色调暗红偏褐，电影级体积光，胶片质感颗粒。</div>
+                </div>
+            </div>
+            <div class="demo-card">
+                <div class="demo-label"><span class="icon"><img src="assets/tiktok-logo.png"></span> 末日冰原关 <span class="demo-prompt-btn" onclick="togglePrompt(this)">请点击查看提示词</span></div>
+                <div class="demo-body">
+                    <img src="assets/demo3_original.png">
+                    <span class="arr">→</span>
+                    <img src="assets/demo3_result.png">
+                    <div class="demo-prompt-text">保持参考图中人物的五官面容完全不变，切换为末日冰原生存游戏加载界面风格，画面下方有细"loading"加载进度条。背景为暴风雪中的废弃军事基地，冰封装甲车半埋雪中，远处巨型冰原怪物轮廓隐现。人物呈蹲伏狙击警戒姿态，穿白色雪地迷彩战术大衣配毛领兜帽，手持狙击步枪。发型服装姿势全部重新设计，光影自然融合，整体色调冰蓝灰白，电影级体积光，胶片质感颗粒。</div>
+                </div>
+            </div>
+            <div class="demo-card">
+                <div class="demo-label"><span class="icon"><img src="assets/tiktok-logo.png"></span> 赛博朋克关 <span class="demo-prompt-btn" onclick="togglePrompt(this)">请点击查看提示词</span></div>
+                <div class="demo-body">
+                    <img src="assets/demo4_original.png">
+                    <span class="arr">→</span>
+                    <img src="assets/demo4_result.png">
+                    <div class="demo-prompt-text">保持参考图中人物的五官面容完全不变，切换为赛博朋克科幻游戏加载界面风格，画面下方有细"loading"加载进度条。背景为雨夜霓虹巷道，全息广告牌闪烁故障，绿色数据流如雨般倒映积水地面。人物呈单手操控全息屏的冷酷姿态，穿黑色长款机能风衣内搭高领暗纹卫衣，手持发光数据芯片。发型服装姿势全部重新设计，光影自然融合，整体色调深蓝霓虹紫配青色光斑，电影级体积光，胶片质感颗粒。</div>
+                </div>
+            </div>
+            <div class="demo-card">
+                <div class="demo-label"><span class="icon"><img src="assets/tiktok-logo.png"></span> 聊斋江湖关 <span class="demo-prompt-btn" onclick="togglePrompt(this)">请点击查看提示词</span></div>
+                <div class="demo-body">
+                    <img src="assets/demo5_original.png">
+                    <span class="arr">→</span>
+                    <img src="assets/demo5_result.png">
+                    <div class="demo-prompt-text">保持参考图中人物的五官面容完全不变，切换为聊斋江湖游戏加载界面风格，画面下方有细"loading"加载进度条。背景为月夜荒废古寺，屋檐挂满蛛网，远处山雾弥漫隐约有狐火飘动，枯树枝桠伸展如鬼爪。人物身着黑色长袍配破旧斗笠，手持发光长棍，衣袂随阴风飘动，姿态警觉如临大敌。发型服装姿势全部重新设计，保持人物五官特征不变，光影自然融合，背景丰富，整体色调青灰幽冷，月光与鬼火交织，电影级体积光，胶片质感颗粒。</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- 2. 玩法主题 -->
+    <div class="sec">
+        <div class="sec-head"><span class="sec-num">2</span><h2>特效玩法主题</h2></div>
+        <p class="desc">用户上传真人照片，AI将真人照片投入"无限流"游戏世界，输出"游戏加载界面"竖屏图片，呈现「正在闯这一关」的沉浸感。后续可接入 SeeDance 将图片转换为视频，实现完整的短视频特效体验。</p>
+
+        <div class="grid2">
+            <div class="card">
+                <h3>传播力分析</h3>
+                <ul>
+                    <li><strong>无限流</strong> = 最火网文/短剧品类，自带流量</li>
+                    <li><strong>加载画面</strong> = 高辨识度，一眼游戏感</li>
+                    <li><strong>强反差</strong> = 日常自拍 vs 末日求生主角</li>
+                    <li><strong>可系列化</strong> = 每期新关卡，持续产内容</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h3>话题矩阵</h3>
+                <div class="tags">
+                    <span class="tag tag-p">#当我成为无限流玩家</span>
+                    <span class="tag">#你被随机到第几关</span>
+                    <span class="tag tag-p">#这关你能活几集</span>
+                    <span class="tag">#无限流加载中</span>
+                    <span class="tag tag-p">#AI游戏化变身</span>
+                    <span class="tag">#LOADING人生</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- 3. 目标用户 -->
+    <div class="sec">
+        <div class="sec-head"><span class="sec-num">3</span><h2>目标用户分析</h2></div>
+
+        <div class="grid2">
+            <div class="card">
+                <h3>核心用户</h3>
+                <p style="font-size:13px;color:var(--text2);line-height:1.8;">18-28岁 网文/短剧/游戏爱好者<br>想看自己变成游戏主角</p>
+            </div>
+            <div class="card">
+                <h3>泛用户</h3>
+                <p style="font-size:13px;color:var(--text2);line-height:1.8;">追热点、爱分享的年轻用户<br>反差感好玩、发出来有排面</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>使用场景</h3>
+            <div class="grid2" style="margin-top:8px;">
+                <p><strong style="color:var(--tiktok-pink);">日常发布</strong><br><span style="font-size:12px;color:var(--text3);">自拍→游戏角色，发抖音/朋友圈</span></p>
+                <p><strong style="color:var(--tiktok-cyan);">社交互动</strong><br><span style="font-size:12px;color:var(--text3);">"你被随到哪关？""这关你能活几集？"</span></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="divider"></div>
+
+    <!-- 4. 制作方案 -->
+    <div class="sec">
+        <div class="sec-head"><span class="sec-num">4</span><h2>效果生产方式</h2></div>
+
+        <div class="card">
+            <h3>制作方式与产品化落地</h3>
+            <div class="flow">
+                <div class="flow-n"><strong>用户自拍</strong><span>上传</span></div>
+                <span class="flow-a">→</span>
+                <div class="flow-n"><strong>关卡 Prompt</strong><span>场景切换</span></div>
+                <span class="flow-a">→</span>
+                <div class="flow-n"><strong>nano banana2</strong><span>AI 生图</span></div>
+                <span class="flow-a">→</span>
+                <div class="flow-n"><strong>输出</strong><span>9:16 竖屏</span></div>
+            </div>
+            <div class="tbl-w" style="margin-top:20px;">
+                <table class="tbl">
+                    <thead><tr><th>环节</th><th>方案</th></tr></thead>
+                    <tbody>
+                        <tr><td>用户入口</td><td>抖音特效入口 → 上传自拍 / 拍摄</td></tr>
+                        <tr><td>关卡分配</td><td>随机抽取关卡场景（增加趣味性与分享欲）</td></tr>
+                        <tr><td>AI 生成</td><td>后端调用 API，传入自拍 + 关卡 Prompt 模板</td></tr>
+                        <tr><td>输出分发</td><td>生成 9:16 竖屏图/视频，一键发布抖音</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>关键设计要点</h3>
+            <ul>
+                <li><strong>面部保持是核心</strong> — 提示词强调"五官面容完全不变"，模型原生支持参考图保脸</li>
+                <li><strong>一条 Prompt 一个关卡</strong> — 模板化设计，易于扩展新场景</li>
+                <li><strong>随机性制造传播</strong> — "你被随到哪关"激发用户分享与二次参与</li>
+                <li><strong>竖屏适配</strong> — 9:16 原生适配抖音全屏沉浸体验</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <img src="assets/tiktok-logo.png" style="width:20px;height:20px;display:block;margin:0 auto 8px;opacity:0.5;border-radius:4px;"><br>
+        「一拍入局，无限闯关」<br>
+        <span style="color:var(--text3);font-size:12px;">当我成为无限流玩家</span>
+    </div>
+
+</div>
+<script>
+function togglePrompt(btn) {
+    var card = btn.closest('.demo-card');
+    card.querySelector('.demo-prompt-text').classList.toggle('show');
+}
+</script>
+</body>
+</html>
